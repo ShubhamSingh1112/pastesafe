@@ -1,5 +1,5 @@
 import { compileCustomRule, customRuleSchema, scanWithAdvanced, type CustomRule } from "../advanced";
-import type { Detection } from "../detection/types";
+import type { Detection, Severity } from "../detection/types";
 import { EXAMPLE_TEXT } from "../example";
 import { detectorIdsForPreset, type PresetId } from "../presets/presets";
 import {
@@ -12,14 +12,35 @@ import {
   undoHistory,
 } from "../redaction/history";
 import { redactDetections, type RedactionReplacement } from "../redaction/redact";
+import {
+  buildInputSegments,
+  buildOutputSegments,
+  type InputSegment,
+  type OutputSegment,
+} from "../redaction/segments";
 import { defaultSettings, type AppSettings } from "../settings/schema";
 import { applyTheme, loadSettings, saveSettings } from "../settings/storage";
 
 export interface Snapshot {
   input: string;
+  detections: Detection[];
   selectedIds: string[];
   excludedIds: string[];
   sanitized: string;
+  replacements: RedactionReplacement[];
+  hasScanned: boolean;
+}
+
+function emptySnapshot(): Snapshot {
+  return {
+    input: "",
+    detections: [],
+    selectedIds: [],
+    excludedIds: [],
+    sanitized: "",
+    replacements: [],
+    hasScanned: false,
+  };
 }
 
 export class WorkspaceStore {
@@ -31,12 +52,13 @@ export class WorkspaceStore {
   replacements = $state<RedactionReplacement[]>([]);
   hasScanned = $state(false);
   stale = $state(false);
+  sourceView = $state<"write" | "inspect">("write");
+  maskValues = $state(false);
+  activeDetectionId = $state<string | null>(null);
   copyState = $state<"idle" | "copied" | "failed">("idle");
   settingsOpen = $state(false);
   settings = $state<AppSettings>(defaultSettings());
-  history = $state<HistoryState<Snapshot>>(
-    createHistory({ input: "", selectedIds: [], excludedIds: [], sanitized: "" }),
-  );
+  history = $state<HistoryState<Snapshot>>(createHistory(emptySnapshot()));
   ruleError = $state<string | null>(null);
 
   constructor() {
@@ -45,6 +67,7 @@ export class WorkspaceStore {
   }
 
   characterCount = $derived(this.input.length);
+  lineCount = $derived(this.input ? this.input.split(/\r\n|\r|\n/).length : 0);
   detectionCount = $derived(this.detections.length);
   selectedCount = $derived(this.selectedIds.length);
   canUndo = $derived(canUndo(this.history));
@@ -57,10 +80,47 @@ export class WorkspaceStore {
 
   outputText = $derived(this.sanitized || this.preview.text);
 
+  activeReplacements = $derived(
+    this.sanitized ? this.replacements : this.preview.replacements,
+  );
+
+  replacementMap = $derived.by(() => {
+    const map = new Map<string, string>();
+    for (const item of this.activeReplacements) {
+      map.set(item.detectionId, item.placeholder);
+    }
+    return map;
+  });
+
+  inputSegments = $derived<InputSegment[]>(
+    this.hasScanned
+      ? buildInputSegments(this.input, this.detections, new Set(this.selectedIds))
+      : [],
+  );
+
+  outputSegments = $derived<OutputSegment[]>(
+    this.hasScanned
+      ? buildOutputSegments(
+          this.input,
+          this.detections,
+          new Set(this.selectedIds),
+          this.activeReplacements,
+        )
+      : [],
+  );
+
   categoryCounts = $derived.by(() => {
     const counts = new Map<string, number>();
     for (const detection of this.detections) {
       counts.set(detection.category, (counts.get(detection.category) ?? 0) + 1);
+    }
+    return counts;
+  });
+
+  severityCounts = $derived.by(() => {
+    const counts = new Map<Severity, number>();
+    for (const detection of this.detections) {
+      counts.set(detection.severity, (counts.get(detection.severity) ?? 0) + 1);
     }
     return counts;
   });
@@ -70,14 +130,33 @@ export class WorkspaceStore {
     applyTheme(this.settings.theme);
   }
 
+  syncSystemTheme(): void {
+    if (this.settings.theme === "system") {
+      applyTheme("system");
+    }
+  }
+
   setInput(value: string): void {
     this.input = value;
     if (this.hasScanned) this.stale = true;
     this.copyState = "idle";
   }
 
+  setSourceView(view: "write" | "inspect"): void {
+    this.sourceView = view;
+  }
+
+  setActiveDetection(id: string | null): void {
+    this.activeDetectionId = id;
+  }
+
+  toggleMaskValues(): void {
+    this.maskValues = !this.maskValues;
+  }
+
   async pasteFromClipboard(): Promise<void> {
     const text = await navigator.clipboard.readText();
+    this.sourceView = "write";
     this.setInput(text);
   }
 
@@ -90,10 +169,13 @@ export class WorkspaceStore {
     this.replacements = [];
     this.hasScanned = false;
     this.stale = false;
+    this.sourceView = "write";
+    this.activeDetectionId = null;
     this.copyState = "idle";
   }
 
   loadExample(): void {
+    this.sourceView = "write";
     this.setInput(EXAMPLE_TEXT.trim());
   }
 
@@ -119,7 +201,11 @@ export class WorkspaceStore {
     this.stale = false;
     this.sanitized = "";
     this.replacements = [];
+    this.activeDetectionId = null;
     this.copyState = "idle";
+    if (result.detections.length > 0) {
+      this.sourceView = "inspect";
+    }
   }
 
   toggleSelected(id: string): void {
@@ -131,18 +217,21 @@ export class WorkspaceStore {
       this.excludedIds = this.excludedIds.filter((item) => item !== id);
     }
     this.sanitized = "";
+    this.replacements = [];
   }
 
   selectAll(): void {
     this.selectedIds = this.detections.map((detection) => detection.id);
     this.excludedIds = [];
     this.sanitized = "";
+    this.replacements = [];
   }
 
   selectNone(): void {
     this.excludedIds = this.detections.map((detection) => detection.id);
     this.selectedIds = [];
     this.sanitized = "";
+    this.replacements = [];
   }
 
   selectCategory(category: Detection["category"], enabled: boolean): void {
@@ -157,6 +246,7 @@ export class WorkspaceStore {
       this.excludedIds = [...new Set([...this.excludedIds, ...ids])];
     }
     this.sanitized = "";
+    this.replacements = [];
   }
 
   sanitize(): void {
@@ -166,9 +256,12 @@ export class WorkspaceStore {
     this.replacements = result.replacements;
     this.history = pushHistory(this.history, {
       input: this.input,
+      detections: [...this.detections],
       selectedIds: [...this.selectedIds],
       excludedIds: [...this.excludedIds],
       sanitized: result.text,
+      replacements: [...result.replacements],
+      hasScanned: this.hasScanned,
     });
   }
 
@@ -186,10 +279,18 @@ export class WorkspaceStore {
 
   private applySnapshot(snapshot: Snapshot): void {
     this.input = snapshot.input;
-    this.selectedIds = snapshot.selectedIds;
-    this.excludedIds = snapshot.excludedIds;
+    this.detections = [...snapshot.detections];
+    this.selectedIds = [...snapshot.selectedIds];
+    this.excludedIds = [...snapshot.excludedIds];
     this.sanitized = snapshot.sanitized;
+    this.replacements = [...snapshot.replacements];
+    this.hasScanned = snapshot.hasScanned;
     this.stale = false;
+    this.activeDetectionId = null;
+    this.copyState = "idle";
+    if (!snapshot.hasScanned) {
+      this.sourceView = "write";
+    }
   }
 
   async copyOutput(): Promise<void> {

@@ -3,6 +3,7 @@ import { scanText } from "../detection/scan";
 import type { Detection } from "../detection/types";
 import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory } from "./history";
 import { redactDetections } from "./redact";
+import { buildInputSegments, buildOutputSegments } from "./segments";
 
 function selected(input: string): { detections: Detection[]; ids: Set<string> } {
   const detections = scanText(input).detections;
@@ -66,5 +67,31 @@ describe("original input safety", () => {
     const { detections, ids } = selected(input);
     redactDetections(input, detections, ids);
     expect(input).toBe(frozen);
+  });
+});
+
+describe("segment builders", () => {
+  test("partitions input into text and match segments preserving full string", () => {
+    const input = "Contact ada@example.com on 10.8.0.14 now";
+    const { detections } = selected(input);
+    const firstOnly = new Set(detections.slice(0, 1).map((item) => item.id));
+    const segments = buildInputSegments(input, detections, firstOnly);
+
+    expect(segments.map((item) => item.text).join("")).toBe(input);
+    expect(segments.filter((item) => item.kind === "match")).toHaveLength(2);
+    expect(segments.find((item) => item.kind === "match")?.selected).toBe(true);
+  });
+
+  test("partitions output into text and placeholder chips matching redacted text", () => {
+    const input = "Contact ada@example.com and bob@example.org";
+    const { detections, ids } = selected(input);
+    const redacted = redactDetections(input, detections, ids);
+    const segments = buildOutputSegments(input, detections, ids, redacted.replacements);
+
+    expect(segments.map((item) => item.text).join("")).toBe(redacted.text);
+    expect(segments.filter((item) => item.kind === "placeholder").map((item) => item.text)).toEqual([
+      "[EMAIL_1]",
+      "[EMAIL_2]",
+    ]);
   });
 });
