@@ -1,0 +1,80 @@
+---
+description: Core engineering rules and product constraints for PasteSafe
+alwaysApply: true
+---
+
+# PasteSafe — Engineering Rules
+
+## Product objective
+Build PasteSafe, a privacy-first text sanitization utility that detects sensitive information before users share text with AI tools, support systems, code repositories or public platforms.
+
+## Technology constraints
+- Use Bun as the runtime and package manager.
+- Use Svelte 5 with TypeScript.
+- Use Vite for development and production builds.
+- Use Tailwind CSS for styling.
+- Use Lucide icons.
+- Use Zod only where runtime validation is useful.
+- Use Bun's built-in test runner.
+- Do not introduce a backend, database, authentication or cloud storage in the MVP.
+- Do not introduce Python, React, Next.js, Fastify, Prisma or unnecessary dependencies.
+
+## Architecture
+- Keep detection and redaction engines independent of the frontend.
+- Separate UI components, state management, detection rules and redaction logic.
+- Prefer pure, deterministic functions.
+- Use strongly typed interfaces.
+- Avoid unnecessary abstractions and premature optimization.
+- Maintain clear module boundaries.
+- Do not put business logic inside UI components.
+
+## Privacy and security
+- All text processing must happen locally in the browser.
+- Never transmit user-pasted content to external servers.
+- Never log pasted text, detected values or sanitized content.
+- Do not persist user content by default.
+- Avoid third-party analytics and tracking.
+- Do not claim perfect detection or guaranteed security.
+- Clearly communicate detection limitations.
+- Never use eval or execute pasted code.
+
+## Detection requirements
+- Support multiple detector categories.
+- Use deterministic patterns and contextual detection.
+- Support confidence levels and false-positive exclusions.
+- Handle overlapping detections safely.
+- Avoid modifying the original input during scanning.
+- Preserve whitespace, line breaks and formatting.
+- Ensure repeated occurrences of the same sensitive value receive consistent placeholders within a sanitization session.
+
+## User experience
+- Minimalist, professional, responsive interface.
+- Keep the main sanitization workflow immediately accessible.
+- No unnecessary dashboards or navigation.
+- Prioritize accessibility and keyboard navigation.
+- Provide clear feedback for scanning, sanitization and copying.
+- Use confirmation only for genuinely destructive actions.
+- Avoid excessive animations and decorative UI.
+
+## Engineering standards
+- Write maintainable, production-quality code.
+- Avoid `any` unless explicitly justified.
+- Add tests for detection and redaction logic.
+- Handle malformed and unusual inputs gracefully.
+- Never silently swallow errors.
+- Run tests, type checks and production builds after meaningful changes.
+- Do not remove working functionality without justification.
+
+## Agent collaboration
+- Inspect existing files before modifying them.
+- Do not overwrite project configuration unnecessarily.
+- Work in small, verifiable milestones.
+- Report files created or modified.
+- Report tests executed and their results.
+- Ask before introducing major dependencies or changing architecture.
+- Do not mark unfinished functionality as complete.
+
+## Scope discipline
+The MVP is a browser-based text sanitizer, not an enterprise security platform.
+
+Do not implement authentication, cloud sync, AI detection, team management, billing or API services without explicit approval.
