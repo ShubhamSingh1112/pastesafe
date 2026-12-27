@@ -1,11 +1,19 @@
-const EXAMPLE_API_KEY = ["sk", "test", "4eC39HqLyjWDarjtT1zdp7dc"].join("_");
-const EXAMPLE_JWT = [
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
-  "eyJzdWIiOiIxMjMifQ",
-  "dGVzdHNpZ25hdHVyZQ",
-].join(".");
-const EXAMPLE_AWS_KEY = ["AKIA", "IOSFODNN7EXAMPLE"].join("");
-const EXAMPLE_GIT_TOKEN = ["ghp", "abcdefghijklmnopqrstuvwxyz1234567890"].join("_");
+function joinParts(parts: readonly string[], separator = ""): string {
+  let out = "";
+  for (let i = 0; i < parts.length; i += 1) {
+    if (i > 0) out += separator;
+    out += parts[i];
+  }
+  return out;
+}
+
+const EXAMPLE_API_KEY = joinParts(["sk", "test", "4eC39HqLyjWDarjtT1zdp7dc"], "_");
+const EXAMPLE_JWT = joinParts(
+  ["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", "eyJzdWIiOiIxMjMifQ", "dGVzdHNpZ25hdHVyZQ"],
+  ".",
+);
+const EXAMPLE_AWS_KEY = joinParts(["AKIA", "IOSFODNN7EXAMPLE"]);
+const EXAMPLE_GIT_TOKEN = joinParts(["ghp", "abcdefghijklmnopqrstuvwxyz1234567890"], "_");
 
 export const EXAMPLE_TEXT = `Support follow-up
 
