@@ -61,12 +61,13 @@
         class="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium transition-colors {workspace.settingsOpen
           ? 'border-accent bg-accent-soft/50 text-ink'
           : 'bg-surface text-muted hover:text-ink'}"
+        aria-label="Settings"
         aria-expanded={workspace.settingsOpen}
         aria-controls="settings-panel"
         onclick={() => (workspace.settingsOpen = !workspace.settingsOpen)}
       >
         <Settings class="size-4" />
-        <span class="hidden sm:inline">Settings</span>
+        <span class="sr-only sm:not-sr-only">Settings</span>
         {#if workspace.settings.customRules.length > 0}
           <span class="rounded-full bg-accent px-1.5 py-0.2 text-[10px] font-semibold text-accent-ink">
             {workspace.settings.customRules.length}

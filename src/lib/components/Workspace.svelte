@@ -248,7 +248,7 @@
 
       {#if showInspect}
         <div
-          class="min-h-64 max-h-[28rem] flex-1 overflow-y-auto whitespace-pre-wrap break-words px-4 py-3 font-mono text-[13px] leading-6 text-ink lg:min-h-80"
+          class="min-h-64 max-h-[28rem] flex-1 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] px-4 py-3 font-mono text-[13px] leading-6 text-ink lg:min-h-80"
         >
           {#each workspace.inputSegments as segment, index (index)}
             {#if segment.kind === "text"}
@@ -256,7 +256,7 @@
             {:else}
               <button
                 type="button"
-                class="inline rounded border px-1 py-0.5 text-left font-mono text-[13px] leading-5 transition-all {segment.selected
+                class="inline max-w-full rounded border px-1 py-0.5 text-left font-mono text-[13px] leading-5 [overflow-wrap:anywhere] transition-all {segment.selected
                   ? severityStyles[segment.detection.severity].highlight
                   : 'border-line bg-subtle/80 text-muted line-through opacity-70'} {workspace.activeDetectionId ===
                 segment.detection.id
@@ -355,7 +355,7 @@
       </div>
 
       <div
-        class="min-h-64 max-h-[28rem] flex-1 overflow-y-auto whitespace-pre-wrap break-words px-4 py-3 font-mono text-[13px] leading-6 text-ink lg:min-h-80"
+        class="min-h-64 max-h-[28rem] flex-1 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] px-4 py-3 font-mono text-[13px] leading-6 text-ink lg:min-h-80"
         aria-live="polite"
       >
         {#if !workspace.outputText}
@@ -575,7 +575,10 @@
     opacity: 0.92;
   }
   :global(.btn-primary:disabled) {
-    opacity: 0.45;
+    border-color: var(--color-line);
+    background: var(--color-subtle);
+    color: var(--color-muted);
+    opacity: 0.7;
     cursor: not-allowed;
   }
 </style>

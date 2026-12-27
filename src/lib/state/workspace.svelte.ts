@@ -288,9 +288,7 @@ export class WorkspaceStore {
     this.stale = false;
     this.activeDetectionId = null;
     this.copyState = "idle";
-    if (!snapshot.hasScanned) {
-      this.sourceView = "write";
-    }
+    this.sourceView = snapshot.hasScanned && snapshot.detections.length > 0 ? "inspect" : "write";
   }
 
   async copyOutput(): Promise<void> {

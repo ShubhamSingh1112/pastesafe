@@ -35,15 +35,24 @@
 </script>
 
 {#if workspace.settingsOpen}
-  <section
-    id="settings-panel"
-    class="border-b border-line bg-surface"
-    aria-label="Settings"
-  >
-    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <div class="mb-5 flex items-center justify-between border-b border-line pb-3">
+  <div class="fixed inset-0 z-40 flex justify-end">
+    <div
+      role="presentation"
+      class="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
+      onclick={() => (workspace.settingsOpen = false)}
+    ></div>
+    <div
+      id="settings-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-heading"
+      class="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-line bg-surface shadow-2xl"
+    >
+      <div class="flex items-center justify-between border-b border-line px-5 py-4">
         <div>
-          <h2 class="text-sm font-semibold text-ink">Scanner &amp; Rule Configuration</h2>
+          <h2 id="settings-heading" class="text-sm font-semibold text-ink">
+            Scanner &amp; Rule Configuration
+          </h2>
           <p class="text-xs text-muted">
             Settings are stored locally in your browser via <code class="font-mono">localStorage</code>.
           </p>
@@ -58,7 +67,8 @@
         </button>
       </div>
 
-      <div class="grid gap-8 md:grid-cols-2">
+      <div class="flex-1 overflow-y-auto px-5 py-5">
+        <div class="grid gap-6 md:grid-cols-2">
         <div>
           <h3 class="text-sm font-medium text-ink">Detectors</h3>
           <p class="mt-1 text-xs text-muted">
@@ -212,5 +222,6 @@
         </div>
       </div>
     </div>
-  </section>
+  </div>
+  </div>
 {/if}

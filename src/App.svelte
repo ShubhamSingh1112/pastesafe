@@ -11,6 +11,11 @@
   });
 
   function onKeydown(event: KeyboardEvent) {
+    if (event.key === "Escape" && workspace.settingsOpen) {
+      event.preventDefault();
+      workspace.settingsOpen = false;
+      return;
+    }
     const meta = event.metaKey || event.ctrlKey;
     if (!meta) return;
     const target = event.target as HTMLElement | null;
